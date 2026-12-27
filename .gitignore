@@ -1,20 +1,26 @@
 # Python
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
-.Python
+*.py[cod]
+*$py.class
 *.so
-*.egg
 *.egg-info/
 dist/
 build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
-# Virtual Environment
+# Virtual Environments
 venv/
+.venv/
 env/
 ENV/
+
+# Secrets & Environment (NEVER commit credentials)
 .env
+.env.*
+!.env.example
+.streamlit/secrets.toml
 
 # IDE
 .vscode/
@@ -22,16 +28,11 @@ ENV/
 *.swp
 *.swo
 
-# Data files (optional - uncomment if you don't want to track data)
-# data/*.xlsx
-
-# Streamlit
-.streamlit/secrets.toml
-.streamlit/config.toml
-
 # OS
 .DS_Store
 Thumbs.db
+desktop.ini
 
-# Logs
+# Logs & temp exports
 *.log
+exports/

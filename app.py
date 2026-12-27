@@ -1,462 +1,194 @@
-import streamlit as st
-import pandas as pd
-from pathlib import Path
+"""V-Guard ClimateCool — Climate-to-Commerce Control Tower (Streamlit Entrypoint)."""
+
+from __future__ import annotations
+
 import sys
+from pathlib import Path
 
-# Add project root to path
-sys.path.append(str(Path(__file__).parent))
+import pandas as pd
+import streamlit as st
 
-# Configure page
-st.set_page_config(
-    page_title="Climate-to-Commerce Control Tower",
-    page_icon="❄️",
-    layout="wide",
-    initial_sidebar_state="expanded"
+ROOT = Path(__file__).parent.resolve()
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from config import APP_TITLE, APP_VERSION
+from src.data_loader import DataLoader, filter_fact_tables
+from src.weather_api import WeatherAPI
+from utils.ui import inject_css, render_brand_sidebar
+from views import (
+    climate_intelligence,
+    control_tower,
+    data_sources,
+    demand_engine,
+    financials,
+    heat_trigger_marketing,
+    inventory_command,
+    opportunity,
+    sku_dealer,
+    stage_gates,
 )
 
-# Initialize session state
-if 'app_data' not in st.session_state:
-    st.session_state.app_data = {}
-if 'sample_data' not in st.session_state:
-    st.session_state.sample_data = True
+st.set_page_config(
+    page_title=APP_TITLE,
+    page_icon="❄️",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
 
-# --- Data Loading ---
-@st.cache_resource
-def load_data():
-    """Load data from Excel file or create sample data."""
-    data_dir = Path("data")
-    data_dir.mkdir(exist_ok=True)
-    
-    excel_files = list(data_dir.glob("*.xlsx")) + list(Path(".").glob("*.xlsx"))
-    
-    if excel_files:
-        try:
-            df_dict = pd.read_excel(excel_files[0], sheet_name=None)
-            st.session_state.sample_data = False
-            return df_dict
-        except Exception as e:
-            st.error(f"Error loading file: {e}")
-    
-    # Create sample data
-    st.session_state.sample_data = True
-    return create_sample_data()
 
-def create_sample_data():
-    """Create sample data for demonstration."""
-    districts = pd.DataFrame({
-        'District_ID': ['DIST_001', 'DIST_002', 'DIST_003', 'DIST_004', 'DIST_005'],
-        'District_Name': ['Delhi', 'Mumbai', 'Bangalore', 'Chennai', 'Kolkata'],
-        'State': ['Delhi', 'Maharashtra', 'Karnataka', 'Tamil Nadu', 'West Bengal'],
-        'Pop_M': [16.79, 12.44, 8.44, 7.09, 4.5],
-        'CII_Score': [62.69, 45, 40, 35, 30],
-        'CII_Category': ['Medium', 'Medium', 'Low', 'Low', 'Low'],
-        'Latitude': [28.61, 19.08, 12.97, 13.08, 22.57],
-        'Longitude': [77.21, 72.88, 77.59, 80.27, 88.36]
-    })
-    
-    sales = pd.DataFrame({
-        'Date_Key': ['20260101'] * 10,
-        'District_ID': ['DIST_001'] * 10,
-        'SKU_ID': ['SKU_001', 'SKU_002', 'SKU_003', 'SKU_004'] * 2 + ['SKU_001', 'SKU_002'],
-        'Units_Sold': [5, 8, 12, 6, 15, 9, 7, 11, 4, 13],
-        'Gross_Revenue_INR': [32500, 78400, 162000, 111000, 97500, 88200, 94500, 203500, 26000, 127400],
-        'Gross_Margin_INR': [9750, 23200, 51600, 36600, 29250, 26100, 30100, 67100, 7800, 39200]
-    })
-    
-    skus = pd.DataFrame({
-        'SKU_ID': ['SKU_001', 'SKU_002', 'SKU_003', 'SKU_004'],
-        'SKU_Name': ['Personal Tower 30L', 'Mass Desert 65L', 'Heavy Desert 90L', 'Institutional 135L'],
-        'ASP_INR': [6500, 9800, 13500, 18500]
-    })
-    
-    return {
-        'DIM_DISTRICT': districts,
-        'DIM_SKU': skus,
-        'FACT_SALES': sales
-    }
+@st.cache_resource(show_spinner=False)
+def _load_default_workbook() -> tuple[dict[str, pd.DataFrame], bool, str]:
+    loader = DataLoader()
+    data = loader.load_all()
+    return data, loader.is_sample, loader.source_label
 
-# --- Main App ---
-def main():
-    # Sidebar
-    st.sidebar.title("❄️ ClimateCool")
-    st.sidebar.caption("V-Guard Industries")
-    
-    # Load data
-    app_data = load_data()
-    st.session_state.app_data = app_data
-    
-    # Show status
-    if st.session_state.sample_data:
-        st.sidebar.warning("⚠️ Using sample data")
-        uploaded_file = st.sidebar.file_uploader("Upload Excel file", type=['xlsx'])
-        if uploaded_file is not None:
-            data_dir = Path("data")
-            data_dir.mkdir(exist_ok=True)
-            file_path = data_dir / uploaded_file.name
-            with open(file_path, "wb") as f:
-                f.write(uploaded_file.getbuffer())
-            st.sidebar.success("File uploaded! Refreshing...")
-            st.rerun()
-    else:
-        st.sidebar.success("✅ Data loaded")
-    
+
+@st.cache_data(show_spinner=False)
+def _load_uploaded_workbook(file_bytes: bytes, file_name: str) -> tuple[dict[str, pd.DataFrame], bool, str]:
+    loader = DataLoader(source=file_bytes)
+    data = loader.load_all()
+    return data, loader.is_sample, file_name if not loader.is_sample else loader.source_label
+
+
+@st.cache_data(ttl=1800, show_spinner=False)
+def _fetch_live_weather_cached(district_df: pd.DataFrame, refresh_token: int) -> tuple[pd.DataFrame, str]:
+    _ = refresh_token
+    api = WeatherAPI()
+    df = api.fetch_all_districts_live(district_df)
+    return df, api.last_source
+
+
+@st.cache_data(ttl=1800, show_spinner=False)
+def _fetch_forecast_cached(
+    lat: float, lon: float, city_name: str, base_tmax_may: float, base_rh_may: float
+) -> tuple[pd.DataFrame, str]:
+    api = WeatherAPI()
+    return api.get_district_forecast(
+        lat=lat, lon=lon, city_name=city_name, days=7,
+        base_tmax_may=base_tmax_may, base_rh_may=base_rh_may,
+    )
+
+
+def _refresh_weather_cache() -> None:
+    st.session_state["weather_refresh_token"] = st.session_state.get("weather_refresh_token", 0) + 1
+
+
+def main() -> None:
+    inject_css()
+    render_brand_sidebar()
+
+    if "weather_refresh_token" not in st.session_state:
+        st.session_state["weather_refresh_token"] = 0
+
+    # --- Optional in-session workbook upload ---
+    with st.sidebar.expander("📂 Data Workbook", expanded=False):
+        uploaded = st.file_uploader("Upload Excel (.xlsx)", type=["xlsx"], key="wb_upload")
+        if uploaded is not None:
+            raw_data, is_sample, source_label = _load_uploaded_workbook(uploaded.getvalue(), uploaded.name)
+        else:
+            raw_data, is_sample, source_label = _load_default_workbook()
+
+        st.caption(f"Source: **{source_label}**")
+        if is_sample:
+            st.warning("Using built-in fallback dataset.")
+        else:
+            st.success("Star-schema workbook loaded.")
+
+    # --- Unified Navigation ---
+    nav_items = [
+        ("🏢  Control Tower", "control_tower"),
+        ("📍  Opportunity & CII", "opportunity"),
+        ("🌤️  Climate Intelligence", "climate_intelligence"),
+        ("📈  ML Demand Engine", "demand_engine"),
+        ("📦  Inventory Command", "inventory_command"),
+        ("🛒  SKU & Dealer", "sku_dealer"),
+        ("📢  Heat-Trigger Marketing", "heat_trigger_marketing"),
+        ("💰  Financials & Scenarios", "financials"),
+        ("🚀  Stage Gates & Risk", "stage_gates"),
+        ("🛡️  Data Governance", "data_sources"),
+    ]
+    labels = [label for label, _ in nav_items]
+    page_map = dict(nav_items)
+
     st.sidebar.markdown("---")
-    
-    # Navigation
-    pages = {
-        "🏢 Control Tower": "control_tower",
-        "📍 Opportunity": "opportunity",
-        "🌤️ Climate Intelligence": "climate_intelligence",
-        "📈 Demand Engine": "demand_engine",
-        "📦 Inventory Command": "inventory_command",
-        "🛒 SKU & Dealer": "sku_dealer",
-        "📢 Heat-Trigger Marketing": "heat_trigger_marketing",
-        "💰 Financials": "financials",
-        "🚀 Stage Gates": "stage_gates",
-        "📊 Data Sources": "data_sources"
-    }
-    
-    selected = st.sidebar.radio("Navigate", list(pages.keys()))
-    page = pages[selected]
-    
-    # Render pages
-    if page == "control_tower":
-        render_control_tower(app_data)
-    elif page == "opportunity":
-        render_opportunity(app_data)
-    elif page == "climate_intelligence":
-        render_climate_intelligence(app_data)
-    elif page == "demand_engine":
-        render_demand_engine(app_data)
-    elif page == "inventory_command":
-        render_inventory_command(app_data)
-    elif page == "sku_dealer":
-        render_sku_dealer(app_data)
-    elif page == "heat_trigger_marketing":
-        render_heat_trigger_marketing(app_data)
-    elif page == "financials":
-        render_financials(app_data)
-    elif page == "stage_gates":
-        render_stage_gates(app_data)
-    elif page == "data_sources":
-        render_data_sources(app_data)
+    selected_label = st.sidebar.radio("Navigation", labels, label_visibility="collapsed")
+    page = page_map[selected_label]
 
-# --- Page Rendering Functions ---
+    # --- Global Analytical Filters ---
+    st.sidebar.markdown("---")
+    st.sidebar.markdown("**Global Filters**")
 
-def render_control_tower(app_data):
-    st.title("🏢 Control Tower - Executive Dashboard")
-    st.caption("Climate-to-Commerce Control Tower | V-Guard Industries")
-    
-    district_df = app_data.get('DIM_DISTRICT', pd.DataFrame())
-    sales_df = app_data.get('FACT_SALES', pd.DataFrame())
-    
-    # KPI Cards
-    col1, col2, col3, col4 = st.columns(4)
-    
-    total_revenue = sales_df['Gross_Revenue_INR'].sum() if not sales_df.empty else 84300000
-    total_units = sales_df['Units_Sold'].sum() if not sales_df.empty else 19048
-    active_districts = len(district_df) if not district_df.empty else 22
-    
-    with col1:
-        st.metric("Total Revenue", f"₹{total_revenue/1e7:.2f} Cr")
-    with col2:
-        st.metric("Units Sold", f"{total_units:,}")
-    with col3:
-        st.metric("Active Districts", active_districts)
-    with col4:
-        st.metric("Data Status", "Sample" if st.session_state.sample_data else "Live")
-    
-    # District Overview
-    st.subheader("🏙️ District Overview")
-    if not district_df.empty:
-        display_cols = ['District_Name', 'State', 'Pop_M', 'CII_Score', 'CII_Category']
-        available_cols = [col for col in display_cols if col in district_df.columns]
-        if available_cols:
-            st.dataframe(district_df[available_cols].head(10), use_container_width=True)
-    else:
-        st.info("No district data available")
+    dim_date = raw_data.get("DIM_DATE", pd.DataFrame())
+    dim_dist = raw_data.get("DIM_DISTRICT", pd.DataFrame())
+    dim_sku = raw_data.get("DIM_SKU", pd.DataFrame())
 
-def render_opportunity(app_data):
-    st.title("📍 Opportunity - District Ranking")
-    st.caption("Identify high-potential districts for ClimateCool")
-    
-    district_df = app_data.get('DIM_DISTRICT', pd.DataFrame())
-    
-    if not district_df.empty:
-        # Sort by CII Score
-        if 'CII_Score' in district_df.columns:
-            sorted_df = district_df.sort_values('CII_Score', ascending=False)
-            
-            # Show ranking
-            st.subheader("🏆 District Rankings by Climate Intelligence Index")
-            
-            display_cols = ['District_Name', 'State', 'CII_Score', 'CII_Category', 'Pop_M']
-            available_cols = [col for col in display_cols if col in sorted_df.columns]
-            
-            if available_cols:
-                # Add rank column
-                sorted_df['Rank'] = range(1, len(sorted_df) + 1)
-                st.dataframe(sorted_df[['Rank'] + available_cols].head(15), use_container_width=True)
-            
-            # Show top districts chart
-            st.subheader("Top 10 Districts")
-            if 'District_Name' in sorted_df.columns and 'CII_Score' in sorted_df.columns:
-                import plotly.express as px
-                fig = px.bar(
-                    sorted_df.head(10),
-                    x='District_Name',
-                    y='CII_Score',
-                    color='CII_Category',
-                    title="Top 10 Districts by Climate Intelligence Index",
-                    labels={'CII_Score': 'CII Score', 'District_Name': 'District'}
-                )
-                st.plotly_chart(fig, use_container_width=True)
-    else:
-        st.info("No district data available")
+    years_all = sorted(dim_date["Year"].dropna().astype(int).unique().tolist()) if "Year" in dim_date.columns else []
+    sel_years = st.sidebar.multiselect("Year(s)", years_all, default=years_all[-2:] if len(years_all) >= 2 else years_all)
 
-def render_climate_intelligence(app_data):
-    st.title("🌤️ Climate Intelligence")
-    st.caption("Real-time climate intelligence and weather analysis")
-    
-    district_df = app_data.get('DIM_DISTRICT', pd.DataFrame())
-    weather_df = app_data.get('FACT_WEATHER', pd.DataFrame())
-    
-    col1, col2 = st.columns(2)
-    
-    with col1:
-        st.subheader("Climate Intelligence Index by District")
-        if not district_df.empty and 'CII_Score' in district_df.columns:
-            # Show CII distribution
-            import plotly.express as px
-            fig = px.histogram(
-                district_df,
-                x='CII_Score',
-                color='CII_Category',
-                title="CII Score Distribution",
-                labels={'CII_Score': 'CII Score', 'count': 'Number of Districts'}
-            )
-            st.plotly_chart(fig, use_container_width=True)
-        else:
-            st.info("No climate data available")
-    
-    with col2:
-        st.subheader("Heat Intensity vs Urbanization")
-        if not district_df.empty:
-            if 'Heat_Intensity_Score' in district_df.columns and 'Urban_Pop_M' in district_df.columns:
-                import plotly.express as px
-                fig = px.scatter(
-                    district_df,
-                    x='Urban_Pop_M',
-                    y='Heat_Intensity_Score',
-                    size='Pop_M',
-                    color='CII_Category',
-                    hover_data=['District_Name'],
-                    title="Heat Intensity vs Urban Population",
-                    labels={'Urban_Pop_M': 'Urban Population (M)', 'Heat_Intensity_Score': 'Heat Intensity'}
-                )
-                st.plotly_chart(fig, use_container_width=True)
-            else:
-                st.info("Heat intensity data not available")
+    states_all = sorted(dim_dist["State"].dropna().unique().tolist()) if "State" in dim_dist.columns else []
+    sel_states = st.sidebar.multiselect("State(s)", states_all, default=[])
 
-def render_demand_engine(app_data):
-    st.title("📈 Demand Engine")
-    st.caption("Demand forecasting and predictive analytics")
-    
-    sales_df = app_data.get('FACT_SALES', pd.DataFrame())
-    
-    if not sales_df.empty:
-        # Show sales trends
-        st.subheader("Sales Trends")
-        
-        # Aggregate by date if Date_Key exists
-        if 'Date_Key' in sales_df.columns:
-            sales_trend = sales_df.groupby('Date_Key')['Units_Sold'].sum().reset_index()
-            
-            import plotly.express as px
-            fig = px.line(
-                sales_trend,
-                x='Date_Key',
-                y='Units_Sold',
-                title="Sales Trend",
-                labels={'Units_Sold': 'Units Sold', 'Date_Key': 'Date'}
-            )
-            st.plotly_chart(fig, use_container_width=True)
-        
-        # SKU performance
-        st.subheader("SKU Performance")
-        sku_perf = sales_df.groupby('SKU_ID').agg({
-            'Units_Sold': 'sum',
-            'Gross_Revenue_INR': 'sum'
-        }).reset_index()
-        st.dataframe(sku_perf, use_container_width=True)
-    else:
-        st.info("No sales data available for demand forecasting")
+    phases_all = dim_date["Season_Phase"].dropna().unique().tolist() if "Season_Phase" in dim_date.columns else []
+    sel_phases = st.sidebar.multiselect("Season Phase", phases_all, default=[])
 
-def render_inventory_command(app_data):
-    st.title("📦 Inventory Command")
-    st.caption("Inventory management and optimization")
-    
-    inventory_df = app_data.get('FACT_INVENTORY', pd.DataFrame())
-    
-    if not inventory_df.empty:
-        st.subheader("Inventory Overview")
-        st.dataframe(inventory_df.head(20), use_container_width=True)
-        
-        # Stockout analysis
-        if 'Stockout_Days' in inventory_df.columns:
-            stockout_summary = inventory_df.groupby('District_ID')['Stockout_Days'].sum().reset_index()
-            import plotly.express as px
-            fig = px.bar(
-                stockout_summary.head(10),
-                x='District_ID',
-                y='Stockout_Days',
-                title="Stockout Days by District",
-                labels={'Stockout_Days': 'Stockout Days', 'District_ID': 'District'}
-            )
-            st.plotly_chart(fig, use_container_width=True)
-    else:
-        st.info("No inventory data available")
+    sku_opts = dim_sku["SKU_ID"].dropna().tolist() if "SKU_ID" in dim_sku.columns else []
+    sku_labels = (
+        dict(zip(dim_sku["SKU_ID"], dim_sku["SKU_Name"].str.replace("ClimateCool ", "", regex=False)))
+        if {"SKU_ID", "SKU_Name"}.issubset(dim_sku.columns)
+        else {s: s for s in sku_opts}
+    )
+    sel_skus = st.sidebar.multiselect(
+        "SKU(s)", sku_opts, default=[], format_func=lambda s: f"{s} · {sku_labels.get(s, s)}"
+    )
 
-def render_sku_dealer(app_data):
-    st.title("🛒 SKU & Dealer Analysis")
-    st.caption("SKU performance and dealer network analysis")
-    
-    sku_df = app_data.get('DIM_SKU', pd.DataFrame())
-    dealer_df = app_data.get('DIM_DEALER', pd.DataFrame())
-    
-    col1, col2 = st.columns(2)
-    
-    with col1:
-        st.subheader("SKU Portfolio")
-        if not sku_df.empty:
-            st.dataframe(sku_df, use_container_width=True)
-        else:
-            st.info("No SKU data available")
-    
-    with col2:
-        st.subheader("Dealer Distribution")
-        if not dealer_df.empty:
-            tier_dist = dealer_df['Dealer_Tier'].value_counts().reset_index()
-            tier_dist.columns = ['Tier', 'Count']
-            import plotly.express as px
-            fig = px.pie(
-                tier_dist,
-                values='Count',
-                names='Tier',
-                title="Dealer Tier Distribution"
-            )
-            st.plotly_chart(fig, use_container_width=True)
-        else:
-            st.info("No dealer data available")
+    filtered_data = filter_fact_tables(
+        raw_data,
+        years=sel_years or None,
+        states=sel_states or None,
+        phases=sel_phases or None,
+        skus=sel_skus or None,
+    )
 
-def render_heat_trigger_marketing(app_data):
-    st.title("📢 Heat-Trigger Marketing")
-    st.caption("Marketing campaigns triggered by heat intensity")
-    
-    marketing_df = app_data.get('FACT_MARKETING', pd.DataFrame())
-    
-    if not marketing_df.empty:
-        st.subheader("Marketing Performance")
-        st.dataframe(marketing_df.head(20), use_container_width=True)
-        
-        # ROAS analysis
-        if 'ROAS' in marketing_df.columns:
-            import plotly.express as px
-            fig = px.box(
-                marketing_df,
-                y='ROAS',
-                title="ROAS Distribution",
-                labels={'ROAS': 'Return on Ad Spend'}
-            )
-            st.plotly_chart(fig, use_container_width=True)
-    else:
-        st.info("No marketing data available")
-
-def render_financials(app_data):
-    st.title("💰 Financials")
-    st.caption("Financial performance and metrics")
-    
-    sales_df = app_data.get('FACT_SALES', pd.DataFrame())
-    
-    if not sales_df.empty:
-        total_revenue = sales_df['Gross_Revenue_INR'].sum()
-        total_margin = sales_df['Gross_Margin_INR'].sum() if 'Gross_Margin_INR' in sales_df.columns else 0
-        margin_pct = (total_margin / total_revenue * 100) if total_revenue > 0 else 0
-        
-        col1, col2, col3 = st.columns(3)
-        with col1:
-            st.metric("Total Revenue", f"₹{total_revenue/1e7:.2f} Cr")
-        with col2:
-            st.metric("Total Margin", f"₹{total_margin/1e7:.2f} Cr")
-        with col3:
-            st.metric("Margin %", f"{margin_pct:.1f}%")
-        
-        # Revenue by SKU
-        st.subheader("Revenue by SKU")
-        sku_revenue = sales_df.groupby('SKU_ID')['Gross_Revenue_INR'].sum().reset_index()
-        import plotly.express as px
-        fig = px.bar(
-            sku_revenue,
-            x='SKU_ID',
-            y='Gross_Revenue_INR',
-            title="Revenue by SKU",
-            labels={'Gross_Revenue_INR': 'Revenue (₹)', 'SKU_ID': 'SKU'}
+    # Fetch live weather once per 30 min across filtered districts (batched 1 HTTP call via Open-Meteo)
+    with st.sidebar.status("Syncing weather...", expanded=False) as wstatus:
+        live_weather_df, weather_source = _fetch_live_weather_cached(
+            filtered_data.get("DIM_DISTRICT", pd.DataFrame()),
+            st.session_state["weather_refresh_token"],
         )
-        st.plotly_chart(fig, use_container_width=True)
-    else:
-        st.info("No financial data available")
+        wstatus.update(label=f"Weather: {weather_source}", state="complete")
 
-def render_stage_gates(app_data):
-    st.title("🚀 Stage Gates")
-    st.caption("Business milestones and stage gate tracking")
-    
-    stage_gate_df = app_data.get('FACT_STAGE_GATE', pd.DataFrame())
-    
-    if not stage_gate_df.empty:
-        st.dataframe(stage_gate_df, use_container_width=True)
-        
-        # Show pass/fail status
-        if 'Pass_Fail_Status' in stage_gate_df.columns:
-            status_counts = stage_gate_df['Pass_Fail_Status'].value_counts().reset_index()
-            status_counts.columns = ['Status', 'Count']
-            import plotly.express as px
-            fig = px.pie(
-                status_counts,
-                values='Count',
-                names='Status',
-                title="Stage Gate Status",
-                color='Status',
-                color_discrete_map={'PASS': 'green', 'FAIL': 'red'}
-            )
-            st.plotly_chart(fig, use_container_width=True)
-    else:
-        st.info("No stage gate data available")
+    st.sidebar.markdown("---")
+    st.sidebar.caption(f"v{APP_VERSION} · Ayandeep Maji · IIM Jammu")
 
-def render_data_sources(app_data):
-    st.title("📊 Data Sources & Assumptions")
-    st.caption("Data provenance and key assumptions")
-    
-    provenance_df = app_data.get('DATA_PROVENANCE', pd.DataFrame())
-    
-    if not provenance_df.empty:
-        st.subheader("Data Provenance")
-        st.dataframe(provenance_df, use_container_width=True)
-    else:
-        st.info("No provenance data available")
-    
-    # Show assumptions
-    st.subheader("📝 Key Assumptions")
-    assumptions = {
-        "Working TAM": "₹2,200 Cr",
-        "Y1 Planned Revenue": "₹20 Cr",
-        "Y2 Planned Revenue": "₹40 Cr",
-        "Y3 Planned Revenue": "₹70 Cr",
-        "Blended Net Realization": "₹10,500 per unit",
-        "Working Capital": "10% of Sales"
-    }
-    
-    for key, value in assumptions.items():
-        st.write(f"- **{key}**: {value}")
+    # --- Dispatch Active Module ---
+    if page == "control_tower":
+        control_tower.render(filtered_data, raw_data, live_weather_df, weather_source)
+    elif page == "opportunity":
+        opportunity.render(filtered_data)
+    elif page == "climate_intelligence":
+        climate_intelligence.render(
+            filtered_data,
+            live_weather_df,
+            weather_source,
+            on_refresh_weather=_refresh_weather_cache,
+            forecast_loader=_fetch_forecast_cached,
+        )
+    elif page == "demand_engine":
+        demand_engine.render(filtered_data, raw_data)
+    elif page == "inventory_command":
+        inventory_command.render(filtered_data, live_weather_df)
+    elif page == "sku_dealer":
+        sku_dealer.render(filtered_data, live_weather_df)
+    elif page == "heat_trigger_marketing":
+        heat_trigger_marketing.render(filtered_data, live_weather_df)
+    elif page == "financials":
+        financials.render(filtered_data)
+    elif page == "stage_gates":
+        stage_gates.render(filtered_data)
+    elif page == "data_sources":
+        data_sources.render(raw_data, source_label, is_sample)
+
 
 if __name__ == "__main__":
     main()

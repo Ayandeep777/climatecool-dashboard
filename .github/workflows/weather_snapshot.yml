@@ -1,0 +1,39 @@
+name: Daily Weather Snapshot
+
+on:
+  schedule:
+    # Runs daily at 08:30 IST (03:00 UTC)
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Capture live Open-Meteo weather snapshot
+        run: python scripts/capture_weather_snapshot.py
+
+      - name: Commit snapshot if changed
+        run: |
+          if [ -n "$(git status --porcelain data/weather_snapshots.csv)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/weather_snapshots.csv
+            git commit -m "chore(data): daily Open-Meteo weather snapshot $(date -u +%Y-%m-%d)"
+            git push
+          else
+            echo "No snapshot changes to commit."
+          fi
