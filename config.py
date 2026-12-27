@@ -111,8 +111,14 @@ ROAD_TORTUOSITY_FACTOR = 1.25
 
 # --- App Metadata ---
 APP_TITLE = "ClimateCool Control Tower"
-APP_SUBTITLE = "V-Guard Industries · Climate-to-Commerce Intelligence"
-APP_VERSION = "3.0.0"
+APP_SUBTITLE = "V-Guard Industries · Pan-India Climate-to-Commerce Intelligence"
+APP_VERSION = "3.1.0"
+LIVE_APP_URL = "https://climatecool-dashboard-m6kvouixzgueu6aa2wzqqb.streamlit.app/"
 DATA_MODEL_YEAR = 2026
+WEATHER_REFRESH_OPTIONS = {
+    "Every 30 min": 1800,
+    "Every 40 min": 2400,
+    "Manual only": 0,
+}
 OPEN_METEO_BASE_URL = "https://api.open-meteo.com/v1/forecast"
 OPENWEATHER_BASE_URL = "https://api.openweathermap.org/data/2.5"

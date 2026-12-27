@@ -192,7 +192,7 @@ def render(
                 width="stretch",
             )
         show = [
-            "District_Name", "State", "Temperature_C", "Humidity_Pct", "Heat_Index_C",
+            "District_Name", "State", "Region", "Network_Tier", "Temperature_C", "Humidity_Pct", "Heat_Index_C",
             "Wet_Bulb_C", "Cooling_Efficacy", "Cooling_Zone", "Wind_kmh", "Trigger_Tier", "Source",
         ]
         render_df(

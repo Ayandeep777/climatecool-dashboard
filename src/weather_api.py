@@ -133,54 +133,61 @@ class WeatherAPI:
             self.last_source = "Climatology Simulation (Offline Mode)"
             return self._mock_all_districts(district_df)
 
-        # 1) Try batched Open-Meteo (free, zero key required, returns all 22 districts in 1 call)
+        # 1) Try chunked batched Open-Meteo (free, zero key required, safe for 60+ cities)
         try:
-            lats = ",".join(f"{float(v):.4f}" for v in district_df["Latitude"])
-            lons = ",".join(f"{float(v):.4f}" for v in district_df["Longitude"])
-            params = {
-                "latitude": lats,
-                "longitude": lons,
-                "current": "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,cloud_cover,wind_speed_10m,surface_pressure",
-                "timezone": "Asia/Kolkata",
-            }
-            resp = requests.get(OPEN_METEO_BASE_URL, params=params, timeout=8)
-            resp.raise_for_status()
-            payload = resp.json()
-            items = payload if isinstance(payload, list) else [payload]
-
+            chunk_size = 25
             rows = []
-            for idx, (_, drow) in enumerate(district_df.iterrows()):
-                item = items[idx] if idx < len(items) else items[0]
-                cur = item.get("current", {})
-                temp = float(cur.get("temperature_2m", 32.0))
-                rh = float(cur.get("relative_humidity_2m", 45.0))
-                hi = compute_noaa_heat_index(temp, rh)
-                tw = compute_wet_bulb_temp(temp, rh)
-                eff_score, eff_label = evaporative_cooling_efficacy(temp, rh)
-                code = int(cur.get("weather_code", 0))
-                w_main, w_desc = WMO_LABELS.get(code, ("Clear", "clear sky"))
-                rows.append({
-                    "District_ID": drow["District_ID"],
-                    "District_Name": drow["District_Name"],
-                    "State": drow.get("State", ""),
-                    "Latitude": float(drow["Latitude"]),
-                    "Longitude": float(drow["Longitude"]),
-                    "Temperature_C": round(temp, 1),
-                    "Humidity_Pct": round(rh, 0),
-                    "Heat_Index_C": hi,
-                    "Wet_Bulb_C": tw,
-                    "Cooling_Efficacy": eff_score,
-                    "Cooling_Zone": eff_label,
-                    "Wind_kmh": round(float(cur.get("wind_speed_10m", 0.0)), 1),
-                    "Clouds_Pct": round(float(cur.get("cloud_cover", 0.0)), 0),
-                    "Rain_mm": round(float(cur.get("precipitation", 0.0)), 1),
-                    "Pressure_hPa": round(float(cur.get("surface_pressure", 1010.0)), 0),
-                    "Weather_Main": w_main,
-                    "Weather_Desc": w_desc,
-                    "Trigger_Tier": classify_heat_trigger(heat_index=hi),
-                    "Source": "Open-Meteo Live",
-                    "Timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"),
-                })
+            ts_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+            d_records = list(district_df.iterrows())
+            for start in range(0, len(d_records), chunk_size):
+                chunk = d_records[start:start + chunk_size]
+                lats = ",".join(f"{float(r['Latitude']):.4f}" for _, r in chunk)
+                lons = ",".join(f"{float(r['Longitude']):.4f}" for _, r in chunk)
+                params = {
+                    "latitude": lats,
+                    "longitude": lons,
+                    "current": "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,cloud_cover,wind_speed_10m,surface_pressure",
+                    "timezone": "Asia/Kolkata",
+                }
+                resp = requests.get(OPEN_METEO_BASE_URL, params=params, timeout=10)
+                resp.raise_for_status()
+                payload = resp.json()
+                items = payload if isinstance(payload, list) else [payload]
+
+                for idx, (_, drow) in enumerate(chunk):
+                    item = items[idx] if idx < len(items) else items[0]
+                    cur = item.get("current", {})
+                    temp = float(cur.get("temperature_2m", 32.0))
+                    rh = float(cur.get("relative_humidity_2m", 45.0))
+                    hi = compute_noaa_heat_index(temp, rh)
+                    tw = compute_wet_bulb_temp(temp, rh)
+                    eff_score, eff_label = evaporative_cooling_efficacy(temp, rh)
+                    code = int(cur.get("weather_code", 0))
+                    w_main, w_desc = WMO_LABELS.get(code, ("Clear", "clear sky"))
+                    rows.append({
+                        "District_ID": drow["District_ID"],
+                        "District_Name": drow["District_Name"],
+                        "State": drow.get("State", ""),
+                        "Region": drow.get("Region", ""),
+                        "Network_Tier": drow.get("Network_Tier", "Core Workbook"),
+                        "Latitude": float(drow["Latitude"]),
+                        "Longitude": float(drow["Longitude"]),
+                        "Temperature_C": round(temp, 1),
+                        "Humidity_Pct": round(rh, 0),
+                        "Heat_Index_C": hi,
+                        "Wet_Bulb_C": tw,
+                        "Cooling_Efficacy": eff_score,
+                        "Cooling_Zone": eff_label,
+                        "Wind_kmh": round(float(cur.get("wind_speed_10m", 0.0)), 1),
+                        "Clouds_Pct": round(float(cur.get("cloud_cover", 0.0)), 0),
+                        "Rain_mm": round(float(cur.get("precipitation", 0.0)), 1),
+                        "Pressure_hPa": round(float(cur.get("surface_pressure", 1010.0)), 0),
+                        "Weather_Main": w_main,
+                        "Weather_Desc": w_desc,
+                        "Trigger_Tier": classify_heat_trigger(heat_index=hi),
+                        "Source": "Open-Meteo Live",
+                        "Timestamp": ts_str,
+                    })
             self.last_source = "Open-Meteo Live"
             return pd.DataFrame(rows)
         except Exception as exc:
@@ -314,6 +321,8 @@ class WeatherAPI:
                 "District_ID": drow["District_ID"],
                 "District_Name": drow["District_Name"],
                 "State": drow.get("State", ""),
+                "Region": drow.get("Region", ""),
+                "Network_Tier": drow.get("Network_Tier", "Core Workbook"),
                 "Latitude": float(drow["Latitude"]),
                 "Longitude": float(drow["Longitude"]),
                 "Temperature_C": temp,

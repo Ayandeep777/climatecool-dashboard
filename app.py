@@ -1,8 +1,9 @@
-"""V-Guard ClimateCool — Climate-to-Commerce Control Tower (Streamlit Entrypoint)."""
+"""V-Guard ClimateCool — Pan-India Climate-to-Commerce Control Tower (Streamlit Entrypoint)."""
 
 from __future__ import annotations
 
 import sys
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -12,8 +13,9 @@ ROOT = Path(__file__).parent.resolve()
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from config import APP_TITLE, APP_VERSION
+from config import APP_TITLE, APP_VERSION, WEATHER_REFRESH_OPTIONS
 from src.data_loader import DataLoader, filter_fact_tables
+from src.india_cities import build_pan_india_districts
 from src.weather_api import WeatherAPI
 from utils.ui import inject_css, render_brand_sidebar
 from views import (
@@ -52,11 +54,19 @@ def _load_uploaded_workbook(file_bytes: bytes, file_name: str) -> tuple[dict[str
 
 
 @st.cache_data(ttl=1800, show_spinner=False)
-def _fetch_live_weather_cached(district_df: pd.DataFrame, refresh_token: int) -> tuple[pd.DataFrame, str]:
+def _fetch_live_weather_30m(district_df: pd.DataFrame, refresh_token: int) -> tuple[pd.DataFrame, str, str]:
     _ = refresh_token
     api = WeatherAPI()
     df = api.fetch_all_districts_live(district_df)
-    return df, api.last_source
+    return df, api.last_source, datetime.now().strftime("%H:%M:%S")
+
+
+@st.cache_data(ttl=2400, show_spinner=False)
+def _fetch_live_weather_40m(district_df: pd.DataFrame, refresh_token: int) -> tuple[pd.DataFrame, str, str]:
+    _ = refresh_token
+    api = WeatherAPI()
+    df = api.fetch_all_districts_live(district_df)
+    return df, api.last_source, datetime.now().strftime("%H:%M:%S")
 
 
 @st.cache_data(ttl=1800, show_spinner=False)
@@ -70,8 +80,49 @@ def _fetch_forecast_cached(
     )
 
 
+def _fetch_weather_with_ttl(district_df: pd.DataFrame, ttl_sec: int, refresh_token: int) -> tuple[pd.DataFrame, str, str]:
+    if ttl_sec == 2400:
+        return _fetch_live_weather_40m(district_df, refresh_token)
+    return _fetch_live_weather_30m(district_df, refresh_token)
+
+
 def _refresh_weather_cache() -> None:
     st.session_state["weather_refresh_token"] = st.session_state.get("weather_refresh_token", 0) + 1
+    _fetch_live_weather_30m.clear()
+    _fetch_live_weather_40m.clear()
+
+
+def _render_live_ticker_bar(district_df: pd.DataFrame, refresh_label: str, ttl_sec: int) -> tuple[pd.DataFrame, str]:
+    """Render live Pan-India weather status bar synced at the configured interval."""
+    token = st.session_state.get("weather_refresh_token", 0)
+    live_df, src, synced_at = _fetch_weather_with_ttl(district_df, ttl_sec, token)
+
+    if not live_df.empty:
+        hottest = live_df.sort_values("Heat_Index_C", ascending=False).iloc[0]
+        red_n = int((live_df["Trigger_Tier"] == "RED").sum())
+        amb_n = int((live_df["Trigger_Tier"] == "AMBER").sum())
+        n_states = int(live_df["State"].nunique()) if "State" in live_df.columns else 0
+        next_sync = (datetime.now() + timedelta(seconds=ttl_sec)).strftime("%H:%M") if ttl_sec > 0 else "Manual"
+        dot_color = "#10B981" if "Live" in src else "#F59E0B"
+        st.markdown(
+            f"""
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.6rem;
+              background:#FFFFFF;border:1px solid #E2E8F0;border-radius:10px;padding:0.45rem 0.9rem;
+              margin-bottom:0.75rem;font-size:0.78rem;color:#334155;box-shadow:0 1px 2px rgba(15,23,42,0.03);">
+              <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+                <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:{dot_color};box-shadow:0 0 0 3px {dot_color}30;"></span>
+                <strong>LIVE TRACKER</strong> · {src} · <strong>{len(live_df)} cities</strong> across <strong>{n_states} states/UTs</strong>
+                &nbsp;|&nbsp; 🔥 Hottest: <strong>{hottest['District_Name']}</strong> ({hottest['Temperature_C']:.1f}°C, HI {hottest['Heat_Index_C']:.1f}°C)
+                &nbsp;|&nbsp; Red: <strong style="color:#DC2626;">{red_n}</strong> · Amber: <strong style="color:#D97706;">{amb_n}</strong>
+              </div>
+              <div style="color:#64748B;">
+                Auto-refresh: <strong>{refresh_label}</strong> · Synced {synced_at} · Next ~{next_sync}
+              </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    return live_df, src
 
 
 def main() -> None:
@@ -115,19 +166,51 @@ def main() -> None:
     selected_label = st.sidebar.radio("Navigation", labels, label_visibility="collapsed")
     page = page_map[selected_label]
 
+    # --- Pan-India Network & Auto-Refresh Controls ---
+    st.sidebar.markdown("---")
+    st.sidebar.markdown("**Live Network & Refresh**")
+    include_pan_india = st.sidebar.toggle(
+        "Pan-India 63 Cities (23 States/UTs)",
+        value=True,
+        help="Combines the 22 core workbook districts with 41 major Indian expansion cities for live weather tracking and CII mapping.",
+    )
+    refresh_label = st.sidebar.selectbox(
+        "Live Weather Auto-Refresh",
+        list(WEATHER_REFRESH_OPTIONS.keys()),
+        index=0,
+        key="refresh_cadence",
+    )
+    ttl_sec = WEATHER_REFRESH_OPTIONS[refresh_label]
+    if st.sidebar.button("🔄 Refresh Weather Now", width="stretch"):
+        _refresh_weather_cache()
+        st.rerun()
+
+    # Build expanded Pan-India district table for live tracking, maps, CII & marketing
+    expanded_dist_all = build_pan_india_districts(raw_data.get("DIM_DISTRICT", pd.DataFrame()), include_expansion=include_pan_india)
+    # Keep core raw_data untouched for ML training, SQL warehouse, and Governance audit
+    expanded_raw = dict(raw_data)
+    expanded_raw["DIM_DISTRICT"] = expanded_dist_all
+
     # --- Global Analytical Filters ---
     st.sidebar.markdown("---")
     st.sidebar.markdown("**Global Filters**")
 
     dim_date = raw_data.get("DIM_DATE", pd.DataFrame())
-    dim_dist = raw_data.get("DIM_DISTRICT", pd.DataFrame())
     dim_sku = raw_data.get("DIM_SKU", pd.DataFrame())
+
+    regions_all = sorted(expanded_dist_all["Region"].dropna().unique().tolist()) if "Region" in expanded_dist_all.columns else []
+    sel_regions = st.sidebar.multiselect("Region(s)", regions_all, default=[])
+    dist_after_reg = (
+        expanded_dist_all[expanded_dist_all["Region"].isin(sel_regions)]
+        if sel_regions and "Region" in expanded_dist_all.columns
+        else expanded_dist_all
+    )
+
+    states_all = sorted(dist_after_reg["State"].dropna().unique().tolist()) if "State" in dist_after_reg.columns else []
+    sel_states = st.sidebar.multiselect("State(s) / UT", states_all, default=[])
 
     years_all = sorted(dim_date["Year"].dropna().astype(int).unique().tolist()) if "Year" in dim_date.columns else []
     sel_years = st.sidebar.multiselect("Year(s)", years_all, default=years_all[-2:] if len(years_all) >= 2 else years_all)
-
-    states_all = sorted(dim_dist["State"].dropna().unique().tolist()) if "State" in dim_dist.columns else []
-    sel_states = st.sidebar.multiselect("State(s)", states_all, default=[])
 
     phases_all = dim_date["Season_Phase"].dropna().unique().tolist() if "Season_Phase" in dim_date.columns else []
     sel_phases = st.sidebar.multiselect("Season Phase", phases_all, default=[])
@@ -142,21 +225,33 @@ def main() -> None:
         "SKU(s)", sku_opts, default=[], format_func=lambda s: f"{s} · {sku_labels.get(s, s)}"
     )
 
+    active_states = sel_states or (
+        sorted(dist_after_reg["State"].dropna().unique().tolist()) if sel_regions else None
+    )
     filtered_data = filter_fact_tables(
-        raw_data,
+        expanded_raw,
         years=sel_years or None,
-        states=sel_states or None,
+        states=active_states,
         phases=sel_phases or None,
         skus=sel_skus or None,
     )
 
-    # Fetch live weather once per 30 min across filtered districts (batched 1 HTTP call via Open-Meteo)
-    with st.sidebar.status("Syncing weather...", expanded=False) as wstatus:
-        live_weather_df, weather_source = _fetch_live_weather_cached(
+    # Auto-refreshing live weather ticker fragment (fires every 30 min / 40 min when enabled)
+    if ttl_sec > 0 and hasattr(st, "fragment"):
+        @st.fragment(run_every=ttl_sec)
+        def _auto_ticker():
+            _render_live_ticker_bar(filtered_data.get("DIM_DISTRICT", pd.DataFrame()), refresh_label, ttl_sec)
+
+        _auto_ticker()
+        live_weather_df, weather_source, _ = _fetch_weather_with_ttl(
             filtered_data.get("DIM_DISTRICT", pd.DataFrame()),
+            ttl_sec,
             st.session_state["weather_refresh_token"],
         )
-        wstatus.update(label=f"Weather: {weather_source}", state="complete")
+    else:
+        live_weather_df, weather_source = _render_live_ticker_bar(
+            filtered_data.get("DIM_DISTRICT", pd.DataFrame()), refresh_label, ttl_sec
+        )
 
     st.sidebar.markdown("---")
     st.sidebar.caption(f"v{APP_VERSION} · Ayandeep Maji · IIM Jammu")

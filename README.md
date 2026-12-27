@@ -1,11 +1,13 @@
-# V-Guard ClimateCool — Climate-to-Commerce Control Tower (v3.0)
+# V-Guard ClimateCool — Pan-India Climate-to-Commerce Control Tower (v3.1)
 
-An enterprise-grade commercial analytics, ML forecasting, mathematical optimization, and live weather decision-support platform built for V-Guard's **ClimateCool** air-cooler strategy across **22 North India districts**.
+> **Live Interactive Dashboard:** **[https://climatecool-dashboard-m6kvouixzgueu6aa2wzqqb.streamlit.app/](https://climatecool-dashboard-m6kvouixzgueu6aa2wzqqb.streamlit.app/)**
 
+An enterprise-grade commercial analytics, ML forecasting, mathematical optimization, and **live weather tracking** platform built for V-Guard's **ClimateCool** air-cooler strategy — tracking **63 real Indian cities across 23 states & UTs** with **auto-refresh every 30 or 40 minutes**.
+
+[![Live Streamlit App](https://img.shields.io/badge/Live%20Demo-Streamlit%20Cloud-FF4B4B.svg)](https://climatecool-dashboard-m6kvouixzgueu6aa2wzqqb.streamlit.app/)
 [![ClimateCool CI](https://github.com/Ayandeep777/climatecool-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/Ayandeep777/climatecool-dashboard/actions/workflows/ci.yml)
 [![Daily Weather Snapshot](https://github.com/Ayandeep777/climatecool-dashboard/actions/workflows/weather_snapshot.yml/badge.svg)](https://github.com/Ayandeep777/climatecool-dashboard/actions/workflows/weather_snapshot.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-0B5FFF.svg)](https://www.python.org/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-1.36%2B-FF4B4B.svg)](https://streamlit.io/)
 
 ---
 

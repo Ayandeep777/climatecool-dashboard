@@ -125,9 +125,9 @@ def render(app_data: dict[str, pd.DataFrame]) -> None:
                 "Wave 2 · Scale-Up": PALETTE["amber"],
                 "Wave 3 · Selective": PALETTE["teal"],
             },
-            size_max=28,
-            zoom=4.6,
-            center=dict(lat=27.6, lon=77.6),
+            size_max=26,
+            zoom=3.8,
+            center=dict(lat=22.6, lon=79.0),
             map_style="carto-positron",
         )
         fig_map.update_layout(height=360, margin=dict(l=0, r=0, t=6, b=0), legend=dict(orientation="h", y=1.02))
@@ -160,7 +160,7 @@ def render(app_data: dict[str, pd.DataFrame]) -> None:
         render_section_title("📋 Prioritized District GTM Matrix")
     show_cols = [
         c for c in [
-            "Simulated_Rank", "Baseline_Rank", "Rank_Shift", "District_Name", "State",
+            "Simulated_Rank", "Baseline_Rank", "Rank_Shift", "District_Name", "State", "Region", "Network_Tier",
             "Launch_Wave", "Simulated_CII", "Baseline_CII", "Modelled_TAM_Cr",
             "Pop_M", "Urban_Pct", "Dist_Readiness", "AC_Gap", "Cooling_Zone",
         ] if c in sim_df.columns

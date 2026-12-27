@@ -7,6 +7,7 @@ from .decision_engine import DecisionEngine
 from .demand_engine import DemandEngine
 from .elasticity_engine import ElasticityEngine
 from .financial_engine import FinancialEngine
+from .india_cities import build_pan_india_districts
 from .inventory_engine import InventoryEngine
 from .marketing_engine import MarketingEngine
 from .scenario_engine import SCENARIO_PRESETS, ScenarioEngine, ScenarioParams

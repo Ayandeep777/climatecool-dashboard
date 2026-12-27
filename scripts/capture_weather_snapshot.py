@@ -14,6 +14,7 @@ if str(ROOT) not in sys.path:
 
 from config import DATA_DIR
 from src.data_loader import DataLoader
+from src.india_cities import build_pan_india_districts
 from src.weather_api import WeatherAPI
 
 SNAPSHOT_CSV = DATA_DIR / "weather_snapshots.csv"
@@ -22,10 +23,11 @@ SNAPSHOT_CSV = DATA_DIR / "weather_snapshots.csv"
 def main() -> int:
     loader = DataLoader()
     data = loader.load_all()
-    dist_df = data.get("DIM_DISTRICT", pd.DataFrame())
-    if dist_df.empty:
+    core_df = data.get("DIM_DISTRICT", pd.DataFrame())
+    if core_df.empty:
         print("No districts found in workbook.")
         return 1
+    dist_df = build_pan_india_districts(core_df, include_expansion=True)
 
     api = WeatherAPI(use_mock=False)
     live_df = api.fetch_all_districts_live(dist_df)
@@ -36,7 +38,7 @@ def main() -> int:
     today_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     live_df["Snapshot_Date_UTC"] = today_utc
     cols = [
-        "Snapshot_Date_UTC", "District_ID", "District_Name", "State",
+        "Snapshot_Date_UTC", "District_ID", "District_Name", "State", "Region", "Network_Tier",
         "Temperature_C", "Humidity_Pct", "Heat_Index_C", "Wet_Bulb_C",
         "Cooling_Efficacy", "Cooling_Zone", "Wind_kmh", "Rain_mm",
         "Trigger_Tier", "Source",

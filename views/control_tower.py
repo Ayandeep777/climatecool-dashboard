@@ -202,9 +202,9 @@ def render(
                     "Longitude": False,
                 },
                 color_continuous_scale=color_scale,
-                size_max=28,
-                zoom=4.6,
-                center=dict(lat=27.6, lon=77.6),
+                size_max=26,
+                zoom=3.8,
+                center=dict(lat=22.6, lon=79.0),
                 map_style="carto-positron",
             )
             fig_map.update_layout(
@@ -313,7 +313,7 @@ def render(
     with head_l:
         render_section_title("🏆 District Performance & Live Climate Leaderboard")
     if not district_df.empty:
-        board = district_df[["District_ID", "District_Name", "State", "CII_Score", "CII_Category", "Modelled_TAM_Cr"]].copy()
+        board = district_df[[c for c in ["District_ID", "District_Name", "State", "Region", "Network_Tier", "CII_Score", "CII_Category", "Modelled_TAM_Cr"] if c in district_df.columns]].copy()
         if not sales_df.empty:
             sr = sales_df.groupby("District_ID", as_index=False).agg(
                 Units_Sold=("Units_Sold", "sum"),
@@ -339,7 +339,7 @@ def render(
             )
         show_cols = [
             c for c in [
-                "District_Name", "State", "CII_Score", "CII_Category", "Modelled_TAM_Cr",
+                "District_Name", "State", "Region", "Network_Tier", "CII_Score", "CII_Category", "Modelled_TAM_Cr",
                 "Gross_Revenue_Cr", "Units_Sold", "GM_Pct", "Temperature_C", "Humidity_Pct", "Heat_Index_C", "Trigger_Tier",
             ] if c in board.columns
         ]

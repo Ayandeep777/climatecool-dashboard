@@ -19,6 +19,7 @@ from src.decision_engine import DecisionEngine
 from src.demand_engine import DemandEngine
 from src.elasticity_engine import ElasticityEngine
 from src.financial_engine import FinancialEngine
+from src.india_cities import build_pan_india_districts
 from src.inventory_engine import InventoryEngine
 from src.marketing_engine import MarketingEngine
 from src.scenario_engine import ScenarioEngine, ScenarioParams
@@ -179,6 +180,17 @@ class TestClimateCoolEngines(unittest.TestCase):
         curve, psum = el_eng.simulate_price_curve("SKU_002", price_elasticity=-1.45)
         self.assertFalse(curve.empty)
         self.assertGreaterEqual(psum["opt_profit_inr"], psum["base_profit_inr"])
+
+    def test_pan_india_60_plus_cities_registry(self) -> None:
+        expanded = build_pan_india_districts(self.data["DIM_DISTRICT"], include_expansion=True)
+        self.assertGreaterEqual(len(expanded), 60, f"Expected 60+ cities, got {len(expanded)}")
+        self.assertGreaterEqual(expanded["State"].nunique(), 20)
+        self.assertEqual(expanded["District_ID"].duplicated().sum(), 0)
+        self.assertEqual(expanded["District_Name"].str.lower().duplicated().sum(), 0)
+        self.assertTrue(expanded["Latitude"].between(6.0, 37.5).all())
+        self.assertTrue(expanded["Longitude"].between(68.0, 98.0).all())
+        lw = self.weather_api.fetch_all_districts_live(expanded)
+        self.assertEqual(len(lw), len(expanded))
 
 
 if __name__ == "__main__":
