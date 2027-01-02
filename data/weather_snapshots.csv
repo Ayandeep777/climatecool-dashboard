@@ -314,3 +314,66 @@ Snapshot_Date_UTC,District_ID,District_Name,State,Region,Network_Tier,Temperatur
 2027-01-01,DIST_061,Jammu,Jammu & Kashmir,North,Pan-India Live (41),16.4,62.0,15.7,12.0,31.4,Humid-Constrained,4.8,0.0,NORMAL,Open-Meteo Live
 2027-01-01,DIST_062,Srinagar,Jammu & Kashmir,North,Pan-India Live (41),-0.2,81.0,-2.0,-1.8,11.4,Humid-Constrained,4.0,0.0,NORMAL,Open-Meteo Live
 2027-01-01,DIST_063,Chandigarh,Chandigarh,North,Pan-India Live (41),17.2,65.0,16.7,13.1,29.3,Humid-Constrained,10.5,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_001,Kota,Rajasthan,North,Core Workbook (22),23.0,34.0,22.2,13.8,65.7,Optimal (Hot-Dry),6.4,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_002,Bikaner,Rajasthan,North,Core Workbook (22),22.1,18.0,20.8,10.1,85.7,Optimal (Hot-Dry),7.2,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_003,Delhi,Delhi/NCR,North,Core Workbook (22),19.2,51.0,18.5,13.1,43.6,Moderate,5.6,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_004,Agra,Uttar Pradesh,North,Core Workbook (22),20.4,39.0,19.5,12.5,56.4,Moderate,4.0,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_005,Jodhpur,Rajasthan,North,Core Workbook (22),26.6,13.0,25.7,11.7,100.0,Optimal (Hot-Dry),3.5,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_006,Prayagraj,Uttar Pradesh,North,Core Workbook (22),20.9,51.0,20.4,14.6,45.0,Moderate,3.1,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_007,Hisar,Haryana,North,Core Workbook (22),18.4,53.0,17.7,12.7,40.7,Humid-Constrained,5.6,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_008,Jaipur,Rajasthan,North,Core Workbook (22),22.7,21.0,21.6,11.1,82.9,Optimal (Hot-Dry),4.4,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_009,Kanpur Nagar,Uttar Pradesh,North,Core Workbook (22),21.1,40.0,20.3,13.2,56.4,Moderate,4.1,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_010,Alwar,Rajasthan,North,Core Workbook (22),21.7,34.0,20.8,12.8,63.6,Moderate,3.9,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_011,Bathinda,Punjab,North,Core Workbook (22),18.2,55.0,17.5,12.8,38.6,Humid-Constrained,7.3,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_012,Rohtak,Haryana,North,Core Workbook (22),18.3,59.0,17.7,13.4,35.0,Humid-Constrained,6.5,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_013,Varanasi,Uttar Pradesh,North,Core Workbook (22),20.6,55.0,20.2,14.9,40.7,Humid-Constrained,3.6,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_014,Lucknow,Uttar Pradesh,North,Core Workbook (22),20.5,52.0,20.0,14.4,43.6,Moderate,2.9,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_015,Gurugram,Delhi/NCR,North,Core Workbook (22),18.8,55.0,18.2,13.3,39.3,Humid-Constrained,6.4,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_016,Faridabad,Delhi/NCR,North,Core Workbook (22),19.8,47.0,19.1,13.1,47.9,Moderate,5.0,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_017,Panipat,Haryana,North,Core Workbook (22),17.1,68.0,16.6,13.3,27.1,Humid-Constrained,8.1,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_018,Ghaziabad,Delhi/NCR,North,Core Workbook (22),18.9,55.0,18.3,13.4,39.3,Humid-Constrained,6.5,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_019,Gautam Buddh Nagar,Delhi/NCR,North,Core Workbook (22),19.1,52.0,18.4,13.2,42.1,Moderate,4.8,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_020,Meerut,Uttar Pradesh,North,Core Workbook (22),17.8,61.0,17.2,13.2,32.9,Humid-Constrained,8.3,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_021,Ludhiana,Punjab,North,Core Workbook (22),14.9,71.0,14.3,11.6,23.6,Humid-Constrained,12.1,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_022,Amritsar,Punjab,North,Core Workbook (22),14.7,70.0,14.1,11.3,24.3,Humid-Constrained,7.3,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_023,Ahmedabad,Gujarat,West,Pan-India Live (41),30.4,35.0,29.6,19.8,75.7,Optimal (Hot-Dry),2.3,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_024,Surat,Gujarat,West,Pan-India Live (41),34.5,30.0,34.0,21.8,90.7,Optimal (Hot-Dry),3.6,0.0,WATCH,Open-Meteo Live
+2027-01-02,DIST_025,Vadodara,Gujarat,West,Pan-India Live (41),32.0,36.0,31.6,21.2,77.1,Optimal (Hot-Dry),0.4,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_026,Rajkot,Gujarat,West,Pan-India Live (41),31.4,36.0,30.9,20.8,75.7,Optimal (Hot-Dry),5.0,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_027,Mumbai,Maharashtra,West,Pan-India Live (41),33.5,34.0,33.3,22.0,82.1,Optimal (Hot-Dry),9.0,0.0,WATCH,Open-Meteo Live
+2027-01-02,DIST_028,Pune,Maharashtra,West,Pan-India Live (41),30.8,33.0,29.8,19.6,80.0,Optimal (Hot-Dry),7.9,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_029,Nagpur,Maharashtra,West,Pan-India Live (41),28.9,31.0,27.8,17.8,79.3,Optimal (Hot-Dry),6.4,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_030,Nashik,Maharashtra,West,Pan-India Live (41),29.2,37.0,28.5,19.2,71.4,Optimal (Hot-Dry),7.3,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_031,Chhatrapati Sambhajinagar,Maharashtra,West,Pan-India Live (41),29.7,34.0,28.8,19.0,76.4,Optimal (Hot-Dry),7.0,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_032,Panaji,Goa,West,Pan-India Live (41),31.7,51.0,34.1,23.9,55.7,Moderate,15.9,0.0,WATCH,Open-Meteo Live
+2027-01-02,DIST_033,Indore,Madhya Pradesh,Central,Pan-India Live (41),26.7,38.0,26.6,17.4,66.4,Optimal (Hot-Dry),5.0,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_034,Bhopal,Madhya Pradesh,Central,Pan-India Live (41),24.4,30.0,23.7,14.1,73.6,Optimal (Hot-Dry),7.2,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_035,Gwalior,Madhya Pradesh,Central,Pan-India Live (41),22.5,28.0,21.5,12.3,72.9,Optimal (Hot-Dry),7.1,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_036,Jabalpur,Madhya Pradesh,Central,Pan-India Live (41),24.4,26.0,23.6,13.4,78.6,Optimal (Hot-Dry),7.0,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_037,Raipur,Chhattisgarh,Central,Pan-India Live (41),26.6,35.0,26.2,16.8,70.0,Optimal (Hot-Dry),5.0,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_038,Hyderabad,Telangana,South,Pan-India Live (41),28.7,41.0,28.4,19.6,65.0,Moderate,9.5,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_039,Warangal,Telangana,South,Pan-India Live (41),29.3,45.0,29.4,20.8,60.7,Moderate,8.1,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_040,Visakhapatnam,Andhra Pradesh,South,Pan-India Live (41),27.2,64.0,28.7,22.1,36.4,Humid-Constrained,16.1,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_041,Vijayawada,Andhra Pradesh,South,Pan-India Live (41),30.7,43.0,31.0,21.6,65.0,Moderate,11.7,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_042,Bengaluru,Karnataka,South,Pan-India Live (41),27.3,37.0,26.9,17.7,68.6,Optimal (Hot-Dry),14.1,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_043,Mysuru,Karnataka,South,Pan-India Live (41),29.7,28.0,28.4,17.7,85.7,Optimal (Hot-Dry),15.5,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_044,Hubballi-Dharwad,Karnataka,South,Pan-India Live (41),30.4,28.0,29.0,18.2,87.1,Optimal (Hot-Dry),16.5,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_045,Chennai,Tamil Nadu,South,Pan-India Live (41),28.2,54.0,29.1,21.4,48.6,Moderate,16.3,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_046,Coimbatore,Tamil Nadu,South,Pan-India Live (41),29.8,36.0,29.1,19.5,73.6,Optimal (Hot-Dry),15.1,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_047,Madurai,Tamil Nadu,South,Pan-India Live (41),30.6,44.0,31.0,21.7,63.6,Moderate,18.4,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_048,Kochi,Kerala,South,Pan-India Live (41),31.6,51.0,33.9,23.9,55.0,Moderate,16.6,0.0,WATCH,Open-Meteo Live
+2027-01-02,DIST_049,Thiruvananthapuram,Kerala,South,Pan-India Live (41),31.7,54.0,34.8,24.5,51.4,Moderate,10.6,0.0,WATCH,Open-Meteo Live
+2027-01-02,DIST_050,Kolkata,West Bengal,East,Pan-India Live (41),22.9,59.0,22.8,17.5,38.6,Humid-Constrained,8.4,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_051,Siliguri,West Bengal,East,Pan-India Live (41),24.0,50.0,23.8,17.1,49.3,Moderate,3.2,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_052,Bhubaneswar,Odisha,East,Pan-India Live (41),25.9,46.0,25.7,18.1,55.7,Moderate,6.9,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_053,Cuttack,Odisha,East,Pan-India Live (41),25.7,44.0,25.5,17.6,57.9,Moderate,5.5,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_054,Patna,Bihar,East,Pan-India Live (41),19.9,58.0,19.5,14.7,37.1,Humid-Constrained,4.5,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_055,Gaya,Bihar,East,Pan-India Live (41),20.9,51.0,20.4,14.6,45.0,Moderate,6.6,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_056,Ranchi,Jharkhand,East,Pan-India Live (41),21.8,29.0,20.8,12.0,70.0,Optimal (Hot-Dry),9.3,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_057,Jamshedpur,Jharkhand,East,Pan-India Live (41),24.6,35.0,24.0,15.2,67.1,Optimal (Hot-Dry),1.7,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_058,Guwahati,Assam,Northeast,Pan-India Live (41),24.6,54.0,24.5,18.3,45.0,Moderate,7.3,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_059,Dehradun,Uttarakhand,North,Pan-India Live (41),18.5,54.0,17.8,12.9,40.0,Humid-Constrained,2.3,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_060,Shimla,Himachal Pradesh,North,Pan-India Live (41),12.6,17.0,10.4,3.7,63.6,Moderate,5.4,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_061,Jammu,Jammu & Kashmir,North,Pan-India Live (41),14.7,66.0,13.9,10.9,27.1,Humid-Constrained,4.8,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_062,Srinagar,Jammu & Kashmir,North,Pan-India Live (41),-1.2,74.0,-3.3,-3.2,14.3,Humid-Constrained,4.7,0.0,NORMAL,Open-Meteo Live
+2027-01-02,DIST_063,Chandigarh,Chandigarh,North,Pan-India Live (41),16.6,67.0,16.1,12.8,27.1,Humid-Constrained,7.5,0.0,NORMAL,Open-Meteo Live
